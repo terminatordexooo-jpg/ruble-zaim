@@ -565,21 +565,22 @@
         (function() {
             const canvas = document.getElementById('heroBg');
             const ctx = canvas.getContext('2d');
+            // Offscreen canvas для захвата фона (эффект увеличения)
+            const offCanvas = document.createElement('canvas');
+            const offCtx = offCanvas.getContext('2d');
             let W, H;
 
             function resize() {
-                W = canvas.width = canvas.offsetWidth;
-                H = canvas.height = canvas.offsetHeight;
+                W = canvas.width = offCanvas.width = canvas.offsetWidth;
+                H = canvas.height = offCanvas.height = canvas.offsetHeight;
             }
             window.addEventListener('resize', resize);
             resize();
 
-            // Лупа: позиция центра линзы
-            let lupaCX = W * 0.72, lupaCY = H * 0.45;
-            let lupaR = Math.min(W, H) * 0.18;
-            // Плавное движение лупы
-            let lupaTargetX = lupaCX, lupaTargetY = lupaCY;
-            let lupaVX = 0.18, lupaVY = 0.12;
+            // Лупа
+            let lupaCX, lupaCY;
+            let lupaVX = 0.22, lupaVY = 0.15;
+            let lupaR;
 
             // Текст/данные внутри лупы (финансовые цифры)
             const rows = [
@@ -612,225 +613,249 @@
             }));
 
             let t = 0;
-            // Анимация: какая строка сейчас "активна" (сканируется)
             let activeRow = 0;
             let rowTimer = 0;
-            // Счётчики одобрений для каждой строки (появляются при скане)
             const rowScanned = rows.map(() => false);
             const rowAlpha   = rows.map(() => 0);
+
+            // Рисуем фоновые данные (используется и для offscreen, и для основного canvas)
+            function drawBg(c, alpha) {
+                c.textAlign = 'left';
+                // Сетка
+                c.strokeStyle = `rgba(255,255,255,${0.03 * alpha})`;
+                c.lineWidth = 1;
+                for (let i = 0; i <= 10; i++) {
+                    c.beginPath(); c.moveTo(W * i / 10, 0); c.lineTo(W * i / 10, H); c.stroke();
+                }
+                for (let i = 0; i <= 7; i++) {
+                    c.beginPath(); c.moveTo(0, H * i / 7); c.lineTo(W, H * i / 7); c.stroke();
+                }
+                // Текстовые строки
+                c.font = `400 13px monospace`;
+                bgRows.forEach((line, i) => {
+                    c.fillStyle = `rgba(255,255,255,${0.07 * alpha})`;
+                    c.fillText(line, W * 0.38 + (i % 3) * 14, H * 0.1 + i * H * 0.072);
+                });
+            }
 
             function drawLupaContent(cx, cy, r) {
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
+                ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
                 ctx.clip();
 
-                // Фон линзы
-                const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-                bgGrad.addColorStop(0, 'rgba(8,12,18,0.98)');
-                bgGrad.addColorStop(1, 'rgba(4,6,12,0.99)');
-                ctx.fillStyle = bgGrad;
+                // Эффект увеличения: рисуем offscreen фон крупнее (zoom=2.2)
+                const zoom = 2.2;
+                const sx = cx - r / zoom, sy = cy - r / zoom;
+                const sw = (r * 2) / zoom, sh = (r * 2) / zoom;
+
+                // Offscreen: рисуем фон
+                offCtx.clearRect(0, 0, W, H);
+                offCtx.fillStyle = '#080808';
+                offCtx.fillRect(0, 0, W, H);
+                drawBg(offCtx, 1);
+
+                // Вставляем кусок offscreen увеличенным (настоящее увеличение)
+                ctx.drawImage(offCanvas, sx, sy, sw, sh, cx - r, cy - r, r * 2, r * 2);
+
+                // Тёмный оверлей для красивого контраста внутри линзы
+                const inner = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
+                inner.addColorStop(0, 'rgba(5,8,14,0.45)');
+                inner.addColorStop(1, 'rgba(2,4,10,0.72)');
+                ctx.fillStyle = inner;
                 ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
-                const rowH = (r * 1.65) / (rows.length + 1);
-                const startY = cy - r * 0.76;
-                const fs = r * 0.088;
+                const rowH = (r * 1.62) / (rows.length + 1);
+                const startY = cy - r * 0.73;
+                const fs = r * 0.09;
 
                 // Заголовок
-                ctx.font = `600 ${fs * 0.92}px Inter,sans-serif`;
-                ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                ctx.font = `600 ${fs * 0.88}px Inter,sans-serif`;
+                ctx.fillStyle = 'rgba(255,255,255,0.28)';
                 ctx.textAlign = 'left';
-                ctx.fillText('МФО', cx - r * 0.65, startY - rowH * 0.25);
+                ctx.fillText('МФО', cx - r * 0.64, startY - rowH * 0.3);
                 ctx.textAlign = 'right';
-                ctx.fillText('Ставка', cx + r * 0.65, startY - rowH * 0.25);
+                ctx.fillText('Ставка', cx + r * 0.64, startY - rowH * 0.3);
 
-                // Линия заголовка
-                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(cx - r * 0.7, startY);
-                ctx.lineTo(cx + r * 0.7, startY);
+                ctx.moveTo(cx - r * 0.68, startY);
+                ctx.lineTo(cx + r * 0.68, startY);
                 ctx.stroke();
 
                 rows.forEach((row, i) => {
                     const y = startY + rowH * (i + 1);
                     const isActive = i === activeRow;
-                    const alpha = rowAlpha[i];
 
-                    // Подсветка активной строки
                     if (isActive) {
-                        const hlGrad = ctx.createLinearGradient(cx - r * 0.7, 0, cx + r * 0.7, 0);
-                        hlGrad.addColorStop(0, 'rgba(52,211,153,0.0)');
-                        hlGrad.addColorStop(0.3, 'rgba(52,211,153,0.07)');
-                        hlGrad.addColorStop(1, 'rgba(52,211,153,0.02)');
-                        ctx.fillStyle = hlGrad;
-                        ctx.fillRect(cx - r * 0.7, y - rowH * 0.72, r * 1.4, rowH * 0.92);
-
-                        // Левая зелёная черта у активной строки
-                        ctx.fillStyle = `rgba(52,211,153,${0.7 + 0.3 * Math.sin(t * 6)})`;
-                        ctx.fillRect(cx - r * 0.7, y - rowH * 0.65, 2, rowH * 0.78);
+                        // Активная строка: зелёный градиент
+                        const hl = ctx.createLinearGradient(cx - r * 0.68, 0, cx + r * 0.68, 0);
+                        hl.addColorStop(0, 'rgba(52,211,153,0.15)');
+                        hl.addColorStop(0.5, 'rgba(52,211,153,0.08)');
+                        hl.addColorStop(1, 'rgba(52,211,153,0.0)');
+                        ctx.fillStyle = hl;
+                        ctx.fillRect(cx - r * 0.68, y - rowH * 0.7, r * 1.36, rowH * 0.88);
+                        // Левая черта
+                        ctx.fillStyle = `rgba(52,211,153,${0.8 + 0.2 * Math.sin(t * 7)})`;
+                        ctx.fillRect(cx - r * 0.68, y - rowH * 0.62, 2.5, rowH * 0.72);
                     }
 
-                    // Название МФО
+                    // Название
                     ctx.font = `${isActive ? '600' : '400'} ${fs}px Inter,sans-serif`;
-                    ctx.fillStyle = isActive
-                        ? `rgba(255,255,255,0.95)`
-                        : `rgba(255,255,255,${0.45 + alpha * 0.2})`;
+                    ctx.fillStyle = isActive ? 'rgba(255,255,255,0.95)' : `rgba(255,255,255,${0.4 + rowAlpha[i] * 0.25})`;
                     ctx.textAlign = 'left';
-                    ctx.fillText(row.label, cx - r * 0.62, y);
+                    ctx.fillText(row.label, cx - r * 0.61, y);
 
-                    // Значение — появляется после "скана"
+                    // Значение
+                    ctx.textAlign = 'right';
                     if (rowScanned[i]) {
                         ctx.font = `700 ${fs * 1.05}px Inter,sans-serif`;
-                        ctx.fillStyle = `rgba(52,211,153,${0.5 + alpha * 0.5})`;
-                        ctx.textAlign = 'right';
-                        ctx.fillText(row.val, cx + r * 0.65, y);
+                        ctx.fillStyle = `rgba(52,211,153,${0.55 + rowAlpha[i] * 0.45})`;
+                        ctx.fillText(row.val, cx + r * 0.64, y);
                     } else if (isActive) {
-                        // Анимация "загрузки" значения
-                        const dots = Math.floor((t * 4) % 4);
-                        ctx.font = `500 ${fs * 0.85}px monospace`;
-                        ctx.fillStyle = 'rgba(52,211,153,0.5)';
-                        ctx.textAlign = 'right';
-                        ctx.fillText('...'.slice(0, dots + 1), cx + r * 0.65, y);
+                        const d = Math.floor((t * 3.5) % 4);
+                        ctx.font = `400 ${fs * 0.82}px monospace`;
+                        ctx.fillStyle = 'rgba(52,211,153,0.55)';
+                        ctx.fillText('·'.repeat(d + 1), cx + r * 0.64, y);
                     }
 
                     // Разделитель
-                    ctx.strokeStyle = `rgba(255,255,255,${isActive ? 0.1 : 0.04})`;
+                    ctx.strokeStyle = `rgba(255,255,255,${isActive ? 0.1 : 0.05})`;
                     ctx.lineWidth = 1;
                     ctx.beginPath();
-                    ctx.moveTo(cx - r * 0.7, y + rowH * 0.24);
-                    ctx.lineTo(cx + r * 0.7, y + rowH * 0.24);
+                    ctx.moveTo(cx - r * 0.68, y + rowH * 0.22);
+                    ctx.lineTo(cx + r * 0.68, y + rowH * 0.22);
                     ctx.stroke();
                 });
 
-                // Сканирующая линия (движется по активной строке)
-                const scanY = startY + rowH * (activeRow + 1) - rowH * 0.35;
-                const scanPhase = (t * 1.2) % 1;
-                const scanX = (cx - r * 0.68) + scanPhase * (r * 1.36);
-                const scanGrad = ctx.createLinearGradient(scanX - 40, 0, scanX + 40, 0);
-                scanGrad.addColorStop(0, 'rgba(52,211,153,0)');
-                scanGrad.addColorStop(0.5, 'rgba(52,211,153,0.6)');
-                scanGrad.addColorStop(1, 'rgba(52,211,153,0)');
-                ctx.fillStyle = scanGrad;
-                ctx.fillRect(scanX - 40, scanY - 1, 80, 2);
+                // Сканирующая линия (горизонтальная, бежит по активной строке)
+                const scanRowY = startY + rowH * (activeRow + 1) - rowH * 0.28;
+                const phase = (t * 1.4) % 1;
+                const sx2 = cx - r * 0.68 + phase * r * 1.36;
+                const sg = ctx.createLinearGradient(sx2 - 50, 0, sx2 + 50, 0);
+                sg.addColorStop(0,   'rgba(52,211,153,0)');
+                sg.addColorStop(0.45,'rgba(52,211,153,0.7)');
+                sg.addColorStop(0.55,'rgba(160,255,200,0.9)');
+                sg.addColorStop(1,   'rgba(52,211,153,0)');
+                ctx.fillStyle = sg;
+                ctx.fillRect(sx2 - 50, scanRowY - 1, 100, 2);
 
-                // Статус внизу: "Проверено X из 5"
-                const checkedCount = rowScanned.filter(Boolean).length;
-                const statusY = startY + rowH * (rows.length + 0.85);
-                ctx.font = `400 ${fs * 0.75}px Inter,sans-serif`;
-                ctx.fillStyle = 'rgba(52,211,153,0.4)';
+                // Статус снизу
+                const checked = rowScanned.filter(Boolean).length;
+                const stY = startY + rowH * (rows.length + 0.88);
+                ctx.font = `400 ${fs * 0.72}px Inter,sans-serif`;
                 ctx.textAlign = 'left';
-                ctx.fillText(`✓ Проверено ${checkedCount} из ${rows.length}`, cx - r * 0.65, statusY);
-
-                // Мигающий курсор
-                if (Math.sin(t * 4) > 0.2) {
-                    ctx.fillStyle = 'rgba(52,211,153,0.7)';
-                    ctx.fillRect(cx - r * 0.65 + ctx.measureText(`✓ Проверено ${checkedCount} из ${rows.length}`).width + 4,
-                        statusY - fs * 0.8, 1.5, fs * 0.85);
-                }
+                ctx.fillStyle = `rgba(52,211,153,${0.3 + 0.15 * Math.sin(t * 2)})`;
+                ctx.fillText(`✓ найдено ${checked} из ${rows.length} МФО`, cx - r * 0.64, stY);
 
                 ctx.restore();
             }
 
             function draw() {
                 ctx.clearRect(0, 0, W, H);
-                t += 0.012;
+                t += 0.013;
 
-                // Таймер смены активной строки
+                // Инициализация позиции лупы
+                if (!lupaCX) { lupaCX = W * 0.72; lupaCY = H * 0.44; }
+                lupaR = Math.min(W, H) * 0.2;
+
+                // Таймер строк
                 rowTimer++;
-                if (rowTimer > 75) {
+                if (rowTimer > 72) {
                     rowScanned[activeRow] = true;
                     rowAlpha[activeRow] = 1;
                     activeRow = (activeRow + 1) % rows.length;
-                    // Сброс через полный цикл
-                    if (activeRow === 0) {
-                        rows.forEach((_, i) => { rowScanned[i] = false; rowAlpha[i] = 0; });
-                    }
+                    if (activeRow === 0) rows.forEach((_, i) => { rowScanned[i] = false; rowAlpha[i] = 0; });
                     rowTimer = 0;
                 }
-                // Плавное появление значений уже проверенных строк
-                rowAlpha.forEach((a, i) => { if (rowScanned[i] && rowAlpha[i] < 1) rowAlpha[i] = Math.min(1, rowAlpha[i] + 0.05); });
+                rowAlpha.forEach((a, i) => { if (rowScanned[i]) rowAlpha[i] = Math.min(1, rowAlpha[i] + 0.04); });
 
-                // Медленно двигаем лупу
-                lupaCX += lupaVX;
-                lupaCY += lupaVY;
-                if (lupaCX > W * 0.85 || lupaCX < W * 0.55) lupaVX *= -1;
-                if (lupaCY > H * 0.65 || lupaCY < H * 0.3)  lupaVY *= -1;
-                lupaR = Math.min(W, H) * 0.19;
+                // Движение лупы
+                lupaCX += lupaVX; lupaCY += lupaVY;
+                if (lupaCX > W * 0.84 || lupaCX < W * 0.52) lupaVX *= -1;
+                if (lupaCY > H * 0.68 || lupaCY < H * 0.28) lupaVY *= -1;
 
-                // ── Фоновые строки (размытые данные) ──
-                ctx.font = '13px monospace';
-                bgRows.forEach((line, i) => {
-                    const x = W * 0.42 + (i % 2) * 20;
-                    const y = H * 0.12 + i * (H * 0.067);
-                    ctx.fillStyle = 'rgba(255,255,255,0.045)';
-                    ctx.textAlign = 'left';
-                    ctx.fillText(line, x, y);
-                });
+                // Фон (тёмный, размытые данные)
+                ctx.fillStyle = '#080808';
+                ctx.fillRect(0, 0, W, H);
+                drawBg(ctx, 0.6);
 
-                // ── Горизонтальные линии фона ──
-                ctx.strokeStyle = 'rgba(255,255,255,0.025)';
-                ctx.lineWidth = 1;
-                gridLines.forEach(gl => {
-                    ctx.beginPath();
-                    ctx.moveTo(W * 0.38, gl.y * H);
-                    ctx.lineTo(W, gl.y * H);
-                    ctx.stroke();
-                });
+                // Тень под лупой
+                const shadow = ctx.createRadialGradient(lupaCX + lupaR * 0.15, lupaCY + lupaR * 0.15, lupaR * 0.5, lupaCX + lupaR * 0.15, lupaCY + lupaR * 0.15, lupaR * 1.8);
+                shadow.addColorStop(0, 'rgba(0,0,0,0.35)');
+                shadow.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = shadow;
+                ctx.beginPath(); ctx.arc(lupaCX + lupaR * 0.15, lupaCY + lupaR * 0.15, lupaR * 1.8, 0, Math.PI * 2); ctx.fill();
 
-                // ── Тень/свечение за лупой ──
-                const glowGrad = ctx.createRadialGradient(lupaCX, lupaCY, lupaR * 0.5, lupaCX, lupaCY, lupaR * 2.2);
-                glowGrad.addColorStop(0, 'rgba(120,160,255,0.06)');
-                glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = glowGrad;
-                ctx.beginPath();
-                ctx.arc(lupaCX, lupaCY, lupaR * 2.2, 0, Math.PI * 2);
-                ctx.fill();
+                // Свечение линзы
+                const glow = ctx.createRadialGradient(lupaCX, lupaCY, lupaR * 0.7, lupaCX, lupaCY, lupaR * 1.5);
+                glow.addColorStop(0, 'rgba(80,120,200,0.07)');
+                glow.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath(); ctx.arc(lupaCX, lupaCY, lupaR * 1.5, 0, Math.PI * 2); ctx.fill();
 
-                // ── Содержимое лупы ──
+                // Содержимое линзы
                 drawLupaContent(lupaCX, lupaCY, lupaR);
 
-                // ── Обводка лупы (стекло) ──
-                const rimGrad = ctx.createLinearGradient(
-                    lupaCX - lupaR, lupaCY - lupaR,
-                    lupaCX + lupaR, lupaCY + lupaR
-                );
-                rimGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
-                rimGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
-                rimGrad.addColorStop(1, 'rgba(255,255,255,0.18)');
-                ctx.strokeStyle = rimGrad;
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.arc(lupaCX, lupaCY, lupaR, 0, Math.PI * 2);
-                ctx.stroke();
+                // Кольцо линзы (3 слоя — металл + свет)
+                // Внешнее кольцо — тень
+                ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+                ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.arc(lupaCX, lupaCY, lupaR + 1, 0, Math.PI * 2); ctx.stroke();
 
-                // ── Блик на стекле (highlight) ──
-                const blick = ctx.createRadialGradient(
-                    lupaCX - lupaR * 0.3, lupaCY - lupaR * 0.3, 0,
-                    lupaCX - lupaR * 0.3, lupaCY - lupaR * 0.3, lupaR * 0.5
-                );
-                blick.addColorStop(0, 'rgba(255,255,255,0.08)');
-                blick.addColorStop(1, 'rgba(255,255,255,0)');
-                ctx.fillStyle = blick;
-                ctx.beginPath();
-                ctx.arc(lupaCX, lupaCY, lupaR - 3, 0, Math.PI * 2);
-                ctx.fill();
+                // Основное кольцо — металл
+                const rim = ctx.createLinearGradient(lupaCX - lupaR, lupaCY - lupaR, lupaCX + lupaR, lupaCY + lupaR);
+                rim.addColorStop(0,    'rgba(220,225,235,0.7)');
+                rim.addColorStop(0.3,  'rgba(160,165,175,0.5)');
+                rim.addColorStop(0.6,  'rgba(90,95,105,0.4)');
+                rim.addColorStop(1,    'rgba(200,205,215,0.65)');
+                ctx.strokeStyle = rim;
+                ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(lupaCX, lupaCY, lupaR, 0, Math.PI * 2); ctx.stroke();
 
-                // ── Ручка лупы ──
-                const angle = Math.PI * 0.78;
-                const handleStart = { x: lupaCX + Math.cos(angle) * lupaR, y: lupaCY + Math.sin(angle) * lupaR };
-                const handleEnd   = { x: lupaCX + Math.cos(angle) * (lupaR + lupaR * 0.55), y: lupaCY + Math.sin(angle) * (lupaR + lupaR * 0.55) };
+                // Внутренняя светлая линия
+                ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.arc(lupaCX, lupaCY, lupaR - 5, 0, Math.PI * 2); ctx.stroke();
 
-                const handleGrad = ctx.createLinearGradient(handleStart.x, handleStart.y, handleEnd.x, handleEnd.y);
-                handleGrad.addColorStop(0, 'rgba(200,200,210,0.45)');
-                handleGrad.addColorStop(1, 'rgba(120,120,130,0.25)');
-                ctx.strokeStyle = handleGrad;
-                ctx.lineWidth = lupaR * 0.13;
+                // Блик (дуга сверху-слева)
+                const blickGrad = ctx.createRadialGradient(lupaCX - lupaR * 0.28, lupaCY - lupaR * 0.28, 0, lupaCX - lupaR * 0.28, lupaCY - lupaR * 0.28, lupaR * 0.55);
+                blickGrad.addColorStop(0, 'rgba(255,255,255,0.13)');
+                blickGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = blickGrad;
+                ctx.beginPath(); ctx.arc(lupaCX, lupaCY, lupaR - 5, 0, Math.PI * 2); ctx.fill();
+
+                // Ручка
+                const ang = Math.PI * 0.77;
+                const hx1 = lupaCX + Math.cos(ang) * (lupaR - 2);
+                const hy1 = lupaCY + Math.sin(ang) * (lupaR - 2);
+                const hx2 = lupaCX + Math.cos(ang) * (lupaR + lupaR * 0.58);
+                const hy2 = lupaCY + Math.sin(ang) * (lupaR + lupaR * 0.58);
+
+                // Тень ручки
+                ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+                ctx.lineWidth = lupaR * 0.16 + 2;
                 ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(handleStart.x, handleStart.y);
-                ctx.lineTo(handleEnd.x, handleEnd.y);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(hx1 + 2, hy1 + 2); ctx.lineTo(hx2 + 2, hy2 + 2); ctx.stroke();
+
+                // Ручка (металл)
+                const hg = ctx.createLinearGradient(hx1, hy1, hx2, hy2);
+                hg.addColorStop(0,   'rgba(180,185,195,0.8)');
+                hg.addColorStop(0.4, 'rgba(100,105,115,0.7)');
+                hg.addColorStop(0.7, 'rgba(140,145,155,0.6)');
+                hg.addColorStop(1,   'rgba(80,85,95,0.5)');
+                ctx.strokeStyle = hg;
+                ctx.lineWidth = lupaR * 0.15;
+                ctx.beginPath(); ctx.moveTo(hx1, hy1); ctx.lineTo(hx2, hy2); ctx.stroke();
+
+                // Блик ручки
+                const hbg = ctx.createLinearGradient(hx1, hy1, hx2, hy2);
+                hbg.addColorStop(0, 'rgba(255,255,255,0.2)');
+                hbg.addColorStop(1, 'rgba(255,255,255,0.0)');
+                ctx.strokeStyle = hbg;
+                ctx.lineWidth = lupaR * 0.05;
+                ctx.beginPath(); ctx.moveTo(hx1, hy1); ctx.lineTo(hx2, hy2); ctx.stroke();
                 ctx.lineCap = 'butt';
 
                 requestAnimationFrame(draw);
