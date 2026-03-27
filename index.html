@@ -324,7 +324,7 @@
             <div class="sc-l">ставка первый займ</div>
         </div>
         <div class="sc-cell">
-            <div class="sc-n">5</div>
+            <div class="sc-n">5 мин</div>
             <div class="sc-l">среднее одобрение</div>
         </div>
         <div class="sc-cell">
@@ -549,63 +549,7 @@
         </div>
     </section>
 
-    <section class="cta-section" id="contact">
-        <div class="cta-inner">
-            <h2>Подобрать займ</h2>
-            <p>Найдём лучшее предложение из 50+ МФО на самых выгодных условиях.</p>
-            <form class="form">
-                <div class="form-row">
-                    <select class="inp">
-                        <option>7 дней</option>
-                        <option>14 дней</option>
-                        <option>30 дней</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-w btn-full">Подобрать займ →</button>
-                <p class="form-note">Без кредитной истории · Только паспорт · Деньги на карту</p>
-            </form>
-        </div>
-    </section>
-
-    <footer>
-        <div class="f-grid">
-            <div>
-                <div class="f-logo">Ruble<em>-zaim</em></div>
-                <p class="f-desc">Агрегатор микрозаймов под 0%. Подборка более 50 проверенных МФО на самых выгодных условиях.</p>
-            </div>
-            <div class="f-col">
-                <h4>Продукты</h4>
-                <a href="#loans">Займы</a>
-                <a href="#">Кредиты</a>
-                <a href="#">Карты</a>
-                <a href="#">Вклады</a>
-            </div>
-            <div class="f-col">
-                <h4>Информация</h4>
-                <a href="#faq">FAQ</a>
-                <a href="#how">Как получить</a>
-                <a href="#">Требования</a>
-                <a href="#">Памятка</a>
-            </div>
-            <div class="f-col">
-                <h4>Сервис</h4>
-                <a href="#contact">Консультация</a>
-                <a href="#">Обратная связь</a>
-                <a href="#">Партнёрам</a>
-            </div>
-        </div>
-        <div class="f-bot">
-            <p>© 2025 Ruble-zaim. Все права защищены.</p>
-            <a href="#">Политика конфиденциальности</a>
-            <a href="#">Пользовательское соглашение</a>
-        </div>
-    </footer>
-
-    <div class="legal">
-        <p>Ruble-zaim.ru является агрегатором финансовых предложений и не осуществляет выдачу займов напрямую. Все МФО в нашей подборке имеют лицензию Банка России. Первый займ под 0% доступен новым клиентам на условиях партнёрских МФО. Перед оформлением внимательно ознакомьтесь с договором. Кредитование связано с рисками. Ставка 0% действует на первый займ на период до 30 дней.</p>
-    </div>
-
-    <a href="#contact" class="float-btn">
+    <a href="#loans" class="float-btn">
         <span>Займ</span>
         <div class="fbd"></div>
     </a>
@@ -617,11 +561,11 @@
             nav.classList.toggle('sc', window.scrollY > 10);
         });
 
-        // ── Financial chart canvas background ──
+        // ── Magnifying glass canvas background ──
         (function() {
             const canvas = document.getElementById('heroBg');
             const ctx = canvas.getContext('2d');
-            let W, H, raf;
+            let W, H;
 
             function resize() {
                 W = canvas.width = canvas.offsetWidth;
@@ -630,170 +574,204 @@
             window.addEventListener('resize', resize);
             resize();
 
-            // Candlestick data generator
-            const CANDLES = 60;
-            let candles = [];
-            let price = 100;
-            function genCandle() {
-                const open = price;
-                const move = (Math.random() - 0.48) * 4;
-                const close = open + move;
-                const high = Math.max(open, close) + Math.random() * 3;
-                const low = Math.min(open, close) - Math.random() * 3;
-                price = close;
-                return { open, close, high, low };
-            }
-            for (let i = 0; i < CANDLES; i++) candles.push(genCandle());
+            // Лупа: позиция центра линзы
+            let lupaCX = W * 0.72, lupaCY = H * 0.45;
+            let lupaR = Math.min(W, H) * 0.18;
+            // Плавное движение лупы
+            let lupaTargetX = lupaCX, lupaTargetY = lupaCY;
+            let lupaVX = 0.18, lupaVY = 0.12;
 
-            // Mini line chart (secondary, smaller)
-            let linePoints = [];
-            let lp = 60;
-            for (let i = 0; i < 120; i++) {
-                lp += (Math.random() - 0.47) * 2.5;
-                linePoints.push(lp);
-            }
+            // Текст/данные внутри лупы (финансовые цифры)
+            const rows = [
+                { label: 'АДеньги',     val: '0%',  up: true },
+                { label: 'Moneyman',    val: '0%',  up: true },
+                { label: 'MaxCredit',   val: '0%',  up: true },
+                { label: 'Webbankir',   val: '0%',  up: true },
+                { label: 'Свои люди',   val: '0%',  up: true },
+            ];
 
-            // Particles
-            const PARTICLES = 55;
-            let particles = Array.from({length: PARTICLES}, () => ({
-                x: Math.random() * 1, y: Math.random() * 1,
-                vx: (Math.random() - 0.5) * 0.0003,
-                vy: (Math.random() - 0.5) * 0.0003,
-                r: 1 + Math.random() * 1.5,
-                a: 0.1 + Math.random() * 0.25
+            // Фоновые данные (размытые, за пределами лупы)
+            const bgRows = [
+                'АДеньги ........... 0%',
+                'Moneyman .......... 0%',
+                'MaxCredit ......... 0%',
+                'Webbankir ......... 0%',
+                'Свои люди ......... 0%',
+                'Умные Наличные .... 0%',
+                'Одобрение: 5 мин',
+                'Партнёров: 50+',
+                'Одобрений: 98%',
+                '────────────────',
+                'АДеньги ........... 0%',
+                'Moneyman .......... 0%',
+            ];
+
+            // Partial grid lines
+            const gridLines = Array.from({length: 8}, (_, i) => ({
+                y: (i + 1) / 9
             }));
 
             let t = 0;
-            function draw() {
-                ctx.clearRect(0, 0, W, H);
-                t += 0.005;
 
-                // ── Grid ──
-                ctx.strokeStyle = 'rgba(255,255,255,0.028)';
+            function drawLupaContent(cx, cy, r) {
+                // Сохраняем состояние и обрезаем по кругу лупы
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
+                ctx.clip();
+
+                // Тёмный фон внутри линзы с лёгким синеватым оттенком
+                const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                bgGrad.addColorStop(0, 'rgba(10,14,20,0.97)');
+                bgGrad.addColorStop(1, 'rgba(6,8,14,0.99)');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+                // Горизонтальные линии-разделители
+                ctx.strokeStyle = 'rgba(255,255,255,0.06)';
                 ctx.lineWidth = 1;
-                const cols = 12, rows = 8;
-                for (let i = 0; i <= cols; i++) {
-                    ctx.beginPath(); ctx.moveTo(W * i / cols, 0); ctx.lineTo(W * i / cols, H); ctx.stroke();
-                }
-                for (let i = 0; i <= rows; i++) {
-                    ctx.beginPath(); ctx.moveTo(0, H * i / rows); ctx.lineTo(W, H * i / rows); ctx.stroke();
-                }
+                const rowH = (r * 1.6) / (rows.length + 1);
+                const startY = cy - r * 0.75;
 
-                // ── Candlestick chart (right half) ──
-                const cArea = { x: W * 0.42, y: H * 0.08, w: W * 0.55, h: H * 0.55 };
-                const minP = Math.min(...candles.map(c => c.low));
-                const maxP = Math.max(...candles.map(c => c.high));
-                const pRange = maxP - minP || 1;
-                const cw = cArea.w / CANDLES;
-                const gap = cw * 0.25;
+                // Заголовок
+                ctx.font = `600 ${r * 0.09}px Inter,sans-serif`;
+                ctx.fillStyle = 'rgba(255,255,255,0.25)';
+                ctx.textAlign = 'center';
+                ctx.fillText('МФО', cx - r * 0.22, startY - rowH * 0.3);
+                ctx.fillText('Ставка', cx + r * 0.3, startY - rowH * 0.3);
 
-                function priceY(p) { return cArea.y + cArea.h - ((p - minP) / pRange) * cArea.h; }
-
-                candles.forEach((c, i) => {
-                    const x = cArea.x + i * cw + cw / 2;
-                    const isUp = c.close >= c.open;
-                    const alpha = 0.12 + (i / CANDLES) * 0.45;
-                    const col = isUp ? `rgba(52,211,153,${alpha})` : `rgba(248,113,113,${alpha})`;
-
-                    // Wick
-                    ctx.strokeStyle = col;
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(x, priceY(c.high));
-                    ctx.lineTo(x, priceY(c.low));
-                    ctx.stroke();
-
-                    // Body
-                    ctx.fillStyle = col;
-                    const bodyTop = priceY(Math.max(c.open, c.close));
-                    const bodyH = Math.max(1, Math.abs(priceY(c.open) - priceY(c.close)));
-                    ctx.fillRect(x - cw / 2 + gap, bodyTop, cw - gap * 2, bodyH);
-                });
-
-                // ── Line chart overlay ──
-                const lArea = { x: W * 0.44, y: H * 0.22, w: W * 0.52, h: H * 0.35 };
-                const minL = Math.min(...linePoints), maxL = Math.max(...linePoints);
-                const lRange = maxL - minL || 1;
-                function lineY(v) { return lArea.y + lArea.h - ((v - minL) / lRange) * lArea.h; }
-
-                // Gradient fill under line
-                const grad = ctx.createLinearGradient(0, lArea.y, 0, lArea.y + lArea.h);
-                grad.addColorStop(0, 'rgba(99,179,237,0.07)');
-                grad.addColorStop(1, 'rgba(99,179,237,0)');
                 ctx.beginPath();
-                linePoints.forEach((p, i) => {
-                    const x = lArea.x + (i / (linePoints.length - 1)) * lArea.w;
-                    i === 0 ? ctx.moveTo(x, lineY(p)) : ctx.lineTo(x, lineY(p));
-                });
-                ctx.lineTo(lArea.x + lArea.w, lArea.y + lArea.h);
-                ctx.lineTo(lArea.x, lArea.y + lArea.h);
-                ctx.closePath();
-                ctx.fillStyle = grad;
-                ctx.fill();
-
-                // Line itself
-                ctx.beginPath();
-                linePoints.forEach((p, i) => {
-                    const x = lArea.x + (i / (linePoints.length - 1)) * lArea.w;
-                    i === 0 ? ctx.moveTo(x, lineY(p)) : ctx.lineTo(x, lineY(p));
-                });
-                ctx.strokeStyle = 'rgba(99,179,237,0.35)';
-                ctx.lineWidth = 1.5;
+                ctx.moveTo(cx - r * 0.7, startY);
+                ctx.lineTo(cx + r * 0.7, startY);
                 ctx.stroke();
 
-                // Animated price dot at end of line
-                const dotX = lArea.x + lArea.w;
-                const dotY = lineY(linePoints[linePoints.length - 1]);
-                const pulse = 0.6 + 0.4 * Math.sin(t * 4);
-                ctx.beginPath();
-                ctx.arc(dotX, dotY, 4 * pulse, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(99,179,237,0.8)';
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(dotX, dotY, 8 * pulse, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(99,179,237,0.15)';
-                ctx.fill();
-
-                // ── Floating price labels ──
-                const labels = ['+0%', '₽', '50+', '98%', '24/7', '₽'];
-                labels.forEach((label, i) => {
-                    const ox = W * (0.45 + (i % 3) * 0.18);
-                    const oy = H * (0.12 + Math.floor(i / 3) * 0.6);
-                    const wave = Math.sin(t + i * 1.4) * 8;
-                    ctx.font = `600 ${11 + i % 2}px Inter,sans-serif`;
-                    ctx.fillStyle = `rgba(255,255,255,${0.04 + 0.03 * Math.sin(t * 0.8 + i)})`;
-                    ctx.fillText(label, ox, oy + wave);
-                });
-
-                // ── Particles ──
-                particles.forEach(p => {
-                    p.x += p.vx; p.y += p.vy;
-                    if (p.x < 0.4) p.x = 1; if (p.x > 1) p.x = 0.4;
-                    if (p.y < 0) p.y = 1; if (p.y > 1) p.y = 0;
-                    ctx.beginPath();
-                    ctx.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2);
-                    ctx.fillStyle = `rgba(255,255,255,${p.a * 0.5})`;
-                    ctx.fill();
-                });
-
-                // Connect nearby particles with lines
-                for (let i = 0; i < particles.length; i++) {
-                    for (let j = i + 1; j < particles.length; j++) {
-                        const dx = (particles[i].x - particles[j].x) * W;
-                        const dy = (particles[i].y - particles[j].y) * H;
-                        const dist = Math.sqrt(dx*dx + dy*dy);
-                        if (dist < 80) {
-                            ctx.beginPath();
-                            ctx.moveTo(particles[i].x * W, particles[i].y * H);
-                            ctx.lineTo(particles[j].x * W, particles[j].y * H);
-                            ctx.strokeStyle = `rgba(255,255,255,${0.04 * (1 - dist/80)})`;
-                            ctx.lineWidth = 0.5;
-                            ctx.stroke();
-                        }
+                rows.forEach((row, i) => {
+                    const y = startY + rowH * (i + 1);
+                    // Подсветка строки при "hover" (имитация)
+                    const highlight = Math.abs(Math.sin(t * 0.4 + i * 0.7)) > 0.85;
+                    if (highlight) {
+                        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+                        ctx.fillRect(cx - r * 0.7, y - rowH * 0.7, r * 1.4, rowH * 0.9);
                     }
+
+                    // Название
+                    ctx.font = `500 ${r * 0.085}px Inter,sans-serif`;
+                    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(row.label, cx - r * 0.65, y);
+
+                    // Значение
+                    ctx.font = `700 ${r * 0.09}px Inter,sans-serif`;
+                    ctx.fillStyle = 'rgba(52,211,153,0.9)';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(row.val, cx + r * 0.65, y);
+
+                    // Разделитель
+                    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - r * 0.7, y + rowH * 0.25);
+                    ctx.lineTo(cx + r * 0.7, y + rowH * 0.25);
+                    ctx.stroke();
+                });
+
+                // Мигающий курсор снизу
+                if (Math.sin(t * 3) > 0) {
+                    const cursorY = startY + rowH * (rows.length + 0.7);
+                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                    ctx.fillRect(cx - r * 0.65, cursorY - r * 0.1, r * 0.04, r * 0.11);
                 }
 
-                raf = requestAnimationFrame(draw);
+                ctx.restore();
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                t += 0.008;
+
+                // Медленно двигаем лупу
+                lupaCX += lupaVX;
+                lupaCY += lupaVY;
+                if (lupaCX > W * 0.85 || lupaCX < W * 0.55) lupaVX *= -1;
+                if (lupaCY > H * 0.65 || lupaCY < H * 0.3)  lupaVY *= -1;
+                lupaR = Math.min(W, H) * 0.19;
+
+                // ── Фоновые строки (размытые данные) ──
+                ctx.font = '13px monospace';
+                bgRows.forEach((line, i) => {
+                    const x = W * 0.42 + (i % 2) * 20;
+                    const y = H * 0.12 + i * (H * 0.067);
+                    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(line, x, y);
+                });
+
+                // ── Горизонтальные линии фона ──
+                ctx.strokeStyle = 'rgba(255,255,255,0.025)';
+                ctx.lineWidth = 1;
+                gridLines.forEach(gl => {
+                    ctx.beginPath();
+                    ctx.moveTo(W * 0.38, gl.y * H);
+                    ctx.lineTo(W, gl.y * H);
+                    ctx.stroke();
+                });
+
+                // ── Тень/свечение за лупой ──
+                const glowGrad = ctx.createRadialGradient(lupaCX, lupaCY, lupaR * 0.5, lupaCX, lupaCY, lupaR * 2.2);
+                glowGrad.addColorStop(0, 'rgba(120,160,255,0.06)');
+                glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = glowGrad;
+                ctx.beginPath();
+                ctx.arc(lupaCX, lupaCY, lupaR * 2.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ── Содержимое лупы ──
+                drawLupaContent(lupaCX, lupaCY, lupaR);
+
+                // ── Обводка лупы (стекло) ──
+                const rimGrad = ctx.createLinearGradient(
+                    lupaCX - lupaR, lupaCY - lupaR,
+                    lupaCX + lupaR, lupaCY + lupaR
+                );
+                rimGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+                rimGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+                rimGrad.addColorStop(1, 'rgba(255,255,255,0.18)');
+                ctx.strokeStyle = rimGrad;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(lupaCX, lupaCY, lupaR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // ── Блик на стекле (highlight) ──
+                const blick = ctx.createRadialGradient(
+                    lupaCX - lupaR * 0.3, lupaCY - lupaR * 0.3, 0,
+                    lupaCX - lupaR * 0.3, lupaCY - lupaR * 0.3, lupaR * 0.5
+                );
+                blick.addColorStop(0, 'rgba(255,255,255,0.08)');
+                blick.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = blick;
+                ctx.beginPath();
+                ctx.arc(lupaCX, lupaCY, lupaR - 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ── Ручка лупы ──
+                const angle = Math.PI * 0.78;
+                const handleStart = { x: lupaCX + Math.cos(angle) * lupaR, y: lupaCY + Math.sin(angle) * lupaR };
+                const handleEnd   = { x: lupaCX + Math.cos(angle) * (lupaR + lupaR * 0.55), y: lupaCY + Math.sin(angle) * (lupaR + lupaR * 0.55) };
+
+                const handleGrad = ctx.createLinearGradient(handleStart.x, handleStart.y, handleEnd.x, handleEnd.y);
+                handleGrad.addColorStop(0, 'rgba(200,200,210,0.45)');
+                handleGrad.addColorStop(1, 'rgba(120,120,130,0.25)');
+                ctx.strokeStyle = handleGrad;
+                ctx.lineWidth = lupaR * 0.13;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(handleStart.x, handleStart.y);
+                ctx.lineTo(handleEnd.x, handleEnd.y);
+                ctx.stroke();
+                ctx.lineCap = 'butt';
+
+                requestAnimationFrame(draw);
             }
             draw();
         })();
