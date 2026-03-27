@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruble-zaim — Займы под 0% без условий</title>
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --bg:#080808;--s1:#0f0f0f;--s2:#141414;--card:#111111;
+            --b:rgba(255,255,255,.06);--b2:rgba(255,255,255,.1);--b3:rgba(255,255,255,.18);
+            --w:#ffffff;--w3:rgba(255,255,255,.4);--w4:rgba(255,255,255,.18);--w5:rgba(255,255,255,.08);
+        }
+        html{scroll-behavior:smooth}
+        body{background:var(--bg);color:var(--w);font-family:'Inter',sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+        ::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:#222}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+        @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
+        @keyframes scrollLine{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+        @keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+        @keyframes drift{0%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(30px,-20px) rotate(90deg)}50%{transform:translate(60px,10px) rotate(180deg)}75%{transform:translate(20px,40px) rotate(270deg)}100%{transform:translate(0,0) rotate(360deg)}}
+        @keyframes shimmer{0%,100%{opacity:.04}50%{opacity:.12}}
+        @keyframes rotateSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+        .fu{opacity:0;animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both}
+        .fu1{animation-delay:.1s}.fu2{animation-delay:.22s}.fu3{animation-delay:.36s}.fu4{animation-delay:.5s}
+
+        nav{position:fixed;top:0;left:0;right:0;z-index:999;height:56px;padding:0 52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid transparent;transition:all .3s}
+        nav.sc{background:rgba(8,8,8,.95);backdrop-filter:blur(20px);border-bottom-color:var(--b)}
+        .logo{font-size:.95rem;font-weight:800;color:var(--w);text-decoration:none;letter-spacing:-.3px}
+        .logo em{font-style:normal;color:var(--w3)}
+        .nav-r{display:flex;align-items:center;gap:24px}
+        .nav-r a{color:var(--w3);text-decoration:none;font-size:.78rem;font-weight:500;transition:color .2s;position:relative}
+        .nav-r a::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:1px;background:var(--w);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+        .nav-r a:hover{color:var(--w)}.nav-r a:hover::after{transform:scaleX(1)}
+        .nav-btn{background:var(--w);color:#000 !important;padding:8px 18px;border-radius:7px;font-size:.76rem;font-weight:700 !important}
+        .nav-btn::after{display:none !important}
+        .nav-btn:hover{opacity:.85}
+
+        /* ── HERO ── */
+        .hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
+
+        /* Абстрактный фон: деньги / монеты / финансовые символы */
+        .hero-bg{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 80% 60% at 70% 50%, #0d1a0d 0%, #050f05 40%, #080808 100%)}
+        .hero-bg canvas{position:absolute;inset:0;width:100%;height:100%}
+        .hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,rgba(8,8,8,.92) 38%,rgba(8,8,8,.15) 100%),linear-gradient(to top,rgba(8,8,8,1) 0%,transparent 22%)}
+
+        /* Плавающие геометрические элементы */
+        .bg-shape{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
+        .bg-s1{width:600px;height:600px;background:radial-gradient(circle,rgba(40,180,80,.07) 0%,transparent 70%);top:-10%;right:-5%;animation:drift 22s ease-in-out infinite}
+        .bg-s2{width:400px;height:400px;background:radial-gradient(circle,rgba(60,200,100,.05) 0%,transparent 70%);bottom:10%;right:20%;animation:drift 30s ease-in-out infinite reverse}
+        .bg-s3{width:300px;height:300px;background:radial-gradient(circle,rgba(200,200,255,.04) 0%,transparent 70%);top:30%;right:10%;animation:shimmer 6s ease-in-out infinite}
+
+        /* Сетка-паттерн */
+        .bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 80% at 70% 50%,black 0%,transparent 80%)}
+
+        /* Символы рублей / цифры на фоне */
+        .bg-symbols{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+        .bg-sym{position:absolute;font-size:clamp(1rem,3vw,2.5rem);font-weight:900;color:rgba(255,255,255,.035);font-family:'Inter',sans-serif;user-select:none;animation:floatY ease-in-out infinite}
+
+        .hero-inner{position:relative;z-index:1;width:100%;max-width:1200px;margin:0 auto;padding:100px 52px 80px;display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+        .hero-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--b3);border-radius:100px;padding:5px 14px 5px 8px;font-size:.68rem;color:var(--w3);margin-bottom:24px;background:rgba(255,255,255,.03)}
+        .tag-dot{width:6px;height:6px;border-radius:50%;background:var(--w);animation:pulseDot 2s infinite}
+        .hero h1{font-size:clamp(2.6rem,5vw,4.2rem);font-weight:900;line-height:1.05;letter-spacing:-2px;margin-bottom:18px}
+        .hero h1 .accent{color:var(--w3)}
+        .hero-sub{font-size:.95rem;color:var(--w3);line-height:1.7;max-width:400px;margin-bottom:36px}
+        .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+        .btn{padding:12px 24px;border-radius:8px;font-size:.84rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .2s;letter-spacing:-.1px}
+        .btn-w{background:var(--w);color:#000}.btn-w:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(255,255,255,.1)}
+        .btn-o{background:transparent;color:var(--w3);border:1px solid var(--b2)}.btn-o:hover{color:var(--w);border-color:var(--b3)}
+        .btn-full{width:100%;justify-content:center}
+
+        .hero-cards{display:flex;flex-direction:column;gap:10px;animation:floatY 5s ease-in-out infinite}
+        .hc{background:rgba(15,15,15,.92);border:1px solid var(--b2);border-radius:14px;padding:18px 20px;backdrop-filter:blur(20px);position:relative;overflow:hidden}
+        .hc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent)}
+        .hc-label{font-size:.62rem;color:var(--w4);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+        .hc-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        .hc-cell{background:rgba(255,255,255,.03);border:1px solid var(--b);border-radius:8px;padding:10px}
+        .hc-val{font-size:1.1rem;font-weight:800;letter-spacing:-.5px;color:var(--w);margin-bottom:2px}
+        .hc-sub{font-size:.6rem;color:var(--w4)}
+        .hc-badge{display:inline-block;font-size:.58rem;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:3px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6)}
+        .hc-sm{display:flex;align-items:center;justify-content:space-between;gap:12px}
+        .hc-sm-num{font-size:1.5rem;font-weight:900;letter-spacing:-.8px}
+        .hc-sm-label{font-size:.65rem;color:var(--w4);margin-top:3px}
+        .hc-pill{display:flex;align-items:center;gap:9px;background:rgba(15,15,15,.92);border:1px solid var(--b2);border-radius:100px;padding:8px 14px;backdrop-filter:blur(20px);align-self:flex-start}
+        .hc-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--w);flex-shrink:0;animation:pulseDot 2.5s infinite}
+        .hc-pill-t{font-size:.72rem;font-weight:600;color:var(--w)}
+        .hc-pill-s{font-size:.62rem;color:var(--w4);margin-top:1px}
+
+        .scroll-ind{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1;opacity:0;animation:fadeIn 1s 1.4s forwards}
+        .si-txt{font-size:.56rem;letter-spacing:2px;text-transform:uppercase;color:var(--w4)}
+        .si-line{width:1px;height:36px;background:linear-gradient(to bottom,var(--w4),transparent);animation:scrollLine 2s ease-in-out infinite}
+
+        .partners{border-top:1px solid var(--b);border-bottom:1px solid var(--b);background:var(--s1);padding:20px 0;overflow:hidden;position:relative}
+        .partners::before,.partners::after{content:'';position:absolute;top:0;bottom:0;width:80px;z-index:2}
+        .partners::before{left:0;background:linear-gradient(to right,var(--s1),transparent)}
+        .partners::after{right:0;background:linear-gradient(to left,var(--s1),transparent)}
+        .partners-track{display:flex;gap:60px;align-items:center;width:max-content;animation:marquee 18s linear infinite}
+        .partner-name{font-size:.78rem;font-weight:600;color:var(--w4);white-space:nowrap;letter-spacing:.3px;transition:color .2s}
+        .partner-name:hover{color:var(--w)}
+
+        .stats{background:var(--bg);border-bottom:1px solid var(--b);display:flex}
+        .sc-cell{flex:1;padding:26px 20px;text-align:center;border-right:1px solid var(--b)}
+        .sc-cell:last-child{border-right:none}
+        .sc-n{font-size:1.9rem;font-weight:900;letter-spacing:-1.5px;color:var(--w);line-height:1;margin-bottom:4px}
+        .sc-l{font-size:.68rem;color:var(--w4)}
+
+        .filter-section{padding:80px 52px;background:var(--bg)}
+        .filter-inner{max-width:1200px;margin:0 auto}
+        .s-tag{display:inline-flex;align-items:center;gap:6px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--w4);margin-bottom:16px}
+        .s-tag::before{content:'';width:4px;height:4px;background:var(--w4);border-radius:50%}
+        h2{font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:800;letter-spacing:-1px;line-height:1.1;margin-bottom:0}
+        h2 em{font-style:normal;color:var(--w3)}
+        .section-sub{font-size:.85rem;color:var(--w3);margin-top:14px;line-height:1.6}
+        .filter-bar{display:flex;gap:10px;margin-top:36px;flex-wrap:wrap;align-items:center;background:var(--s1);border:1px solid var(--b);border-radius:14px;padding:16px 20px}
+        .filter-label{font-size:.68rem;color:var(--w4);font-weight:600;text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+        .filter-chips{display:flex;gap:6px;flex-wrap:wrap}
+        .chip{padding:7px 16px;border-radius:100px;border:1px solid var(--b);background:transparent;color:var(--w3);font-size:.75rem;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+        .chip:hover,.chip.active{background:var(--w);color:#000;border-color:var(--w)}
+        .filter-sep{width:1px;height:24px;background:var(--b);flex-shrink:0}
+
+        .loans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+        .loan-card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:20px;transition:all .25s;position:relative;overflow:hidden;display:flex;flex-direction:column}
+        .loan-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+        .loan-card:hover{border-color:var(--b2);transform:translateY(-3px);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+        .loan-card.featured{border-color:var(--b2)}
+        .loan-card.featured::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}
+        .loan-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+        .loan-name{font-size:.88rem;font-weight:700;color:var(--w)}
+        .loan-badge{font-size:.6rem;font-weight:700;padding:3px 8px;border-radius:100px;background:var(--w);color:#000}
+        .loan-badge.new{background:var(--w5);color:var(--w3);border:1px solid var(--b2)}
+        .loan-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+        .ls-val{font-size:1rem;font-weight:800;letter-spacing:-.5px;color:var(--w);margin-bottom:2px}
+        .ls-label{font-size:.6rem;color:var(--w4)}
+        .loan-tag{display:inline-flex;align-items:center;gap:5px;font-size:.62rem;color:var(--w4);margin-bottom:14px;flex:1}
+        .loan-tag::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--w4)}
+        .loan-card.featured .loan-tag::before{background:var(--w);opacity:.6}
+
+        .how-section{background:var(--s1);border-top:1px solid var(--b);padding:100px 52px}
+        .how-inner{max-width:1200px;margin:0 auto}
+        .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--b);border-radius:16px;overflow:hidden;margin-top:52px}
+        .how-cell{background:var(--card);padding:32px 24px}
+        .how-n{font-size:3.5rem;font-weight:900;letter-spacing:-3px;color:rgba(255,255,255,.04);line-height:1;margin-bottom:16px}
+        .how-cell h3{font-size:.88rem;font-weight:700;margin-bottom:7px;color:var(--w)}
+        .how-cell p{font-size:.75rem;color:var(--w3);line-height:1.65}
+
+        .pamyatka-section{padding:100px 52px;background:var(--bg)}
+        .pamyatka-inner{max-width:1200px;margin:0 auto}
+        .pamyatka-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:52px}
+        .pm-box{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:28px}
+        .pm-box.wide{grid-column:1/-1}
+        .pm-box h3{font-size:.88rem;font-weight:700;color:var(--w);margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--b)}
+        .pm-list{list-style:none;display:flex;flex-direction:column;gap:9px}
+        .pm-list li{font-size:.8rem;color:var(--w3);line-height:1.6;display:flex;align-items:flex-start;gap:10px}
+        .pm-list li::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--w4);flex-shrink:0;margin-top:7px}
+        .pm-list li.plus::before{background:rgba(255,255,255,.5)}
+        .pm-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+        .req-section{background:var(--s1);border-top:1px solid var(--b);padding:100px 52px}
+        .req-inner{max-width:1200px;margin:0 auto}
+        .req-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--b);border-radius:14px;overflow:hidden;margin-top:52px}
+        .req-cell{background:var(--card);padding:22px 20px;display:flex;align-items:flex-start;gap:14px}
+        .req-num{font-size:.62rem;color:var(--w4);font-weight:600;min-width:18px;margin-top:2px}
+        .req-text{font-size:.82rem;color:var(--w3);line-height:1.5}
+
+        .faq-section{padding:100px 52px;background:var(--bg)}
+        .faq-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1.4fr;gap:80px;align-items:start}
+        .faq-list{display:flex;flex-direction:column;margin-top:52px}
+        .faq-item{border-bottom:1px solid var(--b);cursor:pointer}
+        .faq-item:first-child{border-top:1px solid var(--b)}
+        .faq-q{padding:16px 0;font-size:.85rem;font-weight:600;color:var(--w);display:flex;justify-content:space-between;align-items:center;gap:12px;transition:color .2s}
+        .faq-q:hover{color:rgba(255,255,255,.7)}
+        .faq-plus{font-size:1rem;color:var(--w4);transition:transform .3s;font-weight:300;flex-shrink:0}
+        .faq-a{font-size:.78rem;color:var(--w3);line-height:1.7;padding-bottom:16px;display:none}
+        .faq-item.open .faq-a{display:block}
+        .faq-item.open .faq-plus{transform:rotate(45deg);color:var(--w)}
+        .faq-cards{display:flex;flex-direction:column;gap:10px;margin-top:52px}
+        .info-card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:24px;transition:border-color .2s}
+        .info-card:hover{border-color:var(--b2)}
+        .info-card-label{font-size:.62rem;color:var(--w4);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+        .info-card-val{font-size:1.4rem;font-weight:900;letter-spacing:-.8px;color:var(--w);margin-bottom:4px}
+        .info-card-sub{font-size:.72rem;color:var(--w3)}
+
+        .cta-section{text-align:center;padding:120px 52px;border-top:1px solid var(--b)}
+        .cta-inner{max-width:520px;margin:0 auto}
+        .cta-section h2{margin-bottom:16px}
+        .cta-section p{font-size:.9rem;color:var(--w3);line-height:1.7;margin-bottom:44px}
+        .form{display:flex;flex-direction:column;gap:8px}
+        .form-row{display:flex;gap:8px}
+        .inp{flex:1;background:var(--s2);border:1px solid var(--b);border-radius:9px;padding:13px 16px;color:var(--w);font-size:.83rem;font-family:'Inter',sans-serif;outline:none;transition:border-color .2s}
+        .inp::placeholder{color:var(--w4)}.inp:focus{border-color:var(--b3)}
+        .form-note{font-size:.62rem;color:var(--w4);text-align:center;margin-top:4px}
+
+        footer{padding:56px 52px 32px;border-top:1px solid var(--b);background:var(--s1)}
+        .f-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:48px;max-width:1200px;margin:0 auto 40px}
+        .f-logo{font-size:.9rem;font-weight:800;color:var(--w);margin-bottom:8px}
+        .f-logo em{font-style:normal;color:var(--w3)}
+        .f-desc{font-size:.72rem;color:var(--w4);line-height:1.6;max-width:200px}
+        .f-col h4{font-size:.62rem;font-weight:600;color:var(--w4);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+        .f-col a{display:block;color:var(--w4);text-decoration:none;font-size:.75rem;margin-bottom:8px;transition:color .2s}
+        .f-col a:hover{color:var(--w)}
+        .f-bot{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding-top:22px;border-top:1px solid var(--b);font-size:.68rem;color:var(--w4)}
+        .f-bot a{color:var(--w4);text-decoration:none;margin-left:18px;transition:color .2s}
+        .f-bot a:hover{color:var(--w)}
+        .legal{padding:12px 52px;font-size:.62rem;color:rgba(255,255,255,.12);border-top:1px solid var(--b);line-height:1.5;background:var(--bg)}
+
+        .float-btn{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--w);color:#000;border-radius:100px;padding:11px 20px;font-size:.78rem;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:8px;box-shadow:0 4px 30px rgba(0,0,0,.5);transition:all .2s}
+        .float-btn:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+        .fbd{width:6px;height:6px;border-radius:50%;background:#000;animation:pulseDot 2s infinite}
+
+        @media(max-width:1100px){.loans-grid{grid-template-columns:repeat(2,1fr)}}
+        @media(max-width:740px){.loans-grid{grid-template-columns:1fr}}
+        @media(max-width:1000px){
+            .hero-inner{grid-template-columns:1fr;padding:100px 24px 60px}
+            .hero-cards{display:none}
+            nav{padding:0 24px}.nav-r a:not(.nav-btn){display:none}
+            .filter-section,.how-section,.pamyatka-section,.req-section,.faq-section,.cta-section{padding:70px 24px}
+            .how-grid{grid-template-columns:1fr 1fr}
+            .pamyatka-grid,.faq-inner{grid-template-columns:1fr}
+            .pm-two{grid-template-columns:1fr}
+            .stats{flex-wrap:wrap}
+            .sc-cell{min-width:50%;border-bottom:1px solid var(--b)}
+            footer{padding:40px 24px 24px}.f-grid{grid-template-columns:1fr 1fr;gap:28px}
+            .f-bot{flex-direction:column;gap:10px}.legal{padding:12px 24px}
+            .form-row{flex-direction:column}
+            .float-btn{right:16px;bottom:16px}
+            .req-grid{grid-template-columns:1fr}
+        }
+        @media(max-width:600px){
+            .loans-grid,.how-grid{grid-template-columns:1fr}
+            .pamyatka-grid{grid-template-columns:1fr}
+        }
+    </style>
+</head>
+<body>
+    <nav id="nav">
+        <a href="#" class="logo">Ruble<em>-zaim</em></a>
+        <div class="nav-r">
+            <a href="#loans">Займы</a>
+            <a href="#how">Кредиты</a>
+            <a href="#faq">Карты</a>
+            <a href="#faq">Вклады</a>
+            <a href="#contact" class="nav-btn">Консультация</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-bg">
+            <!-- Абстрактный фон: сетка + свечения -->
+            <div class="bg-shape bg-s1"></div>
+            <div class="bg-shape bg-s2"></div>
+            <div class="bg-shape bg-s3"></div>
+            <div class="bg-grid"></div>
+            <!-- Плавающие символы -->
+            <div class="bg-symbols" id="bgSymbols"></div>
+        </div>
+
+        <div class="hero-inner">
+            <div class="fu fu1">
+                <div class="hero-tag">
+                    <span class="tag-dot"></span>
+                    Подборка более 50 МФО · Обновлено сегодня
+                </div>
+                <h1>Займы под 0%!<br><span class="accent">без условий</span></h1>
+                <p class="hero-sub">Подборка более 50 микрозаймов на самых выгодных условиях. Одобрение за 5 минут, деньги на карту мгновенно.</p>
+                <div class="hero-actions">
+                    <a href="#loans" class="btn btn-w">Выбрать займ →</a>
+                    <a href="#how" class="btn btn-o">Как это работает</a>
+                </div>
+            </div>
+            <div class="fu fu2 hero-cards">
+                <div class="hc">
+                    <div class="hc-label">Лучшие условия</div>
+                    <div class="hc-row">
+                        <div class="hc-cell">
+                            <div class="hc-val">0%</div>
+                            <div class="hc-sub">Ставка</div>
+                            <span class="hc-badge">первый займ</span>
+                        </div>
+                        <div class="hc-cell">
+                            <div class="hc-val">5</div>
+                            <div class="hc-sub">мин</div>
+                            <span class="hc-badge">Одобрение</span>
+                        </div>
+                        <div class="hc-cell">
+                            <div class="hc-val">30</div>
+                            <div class="hc-sub">дн</div>
+                            <span class="hc-badge">Срок</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hc">
+                    <div class="hc-label">Параметры</div>
+                    <div class="hc-sm">
+                        <div>
+                            <div class="hc-sm-num">50+</div>
+                            <div class="hc-sm-label">МФО партнёров</div>
+                        </div>
+                        <div class="hc-pill">
+                            <div class="hc-pill-dot"></div>
+                            <div>
+                                <div class="hc-pill-t">98%</div>
+                                <div class="hc-pill-s">одобрений</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-ind">
+            <span class="si-txt">Скролл</span>
+            <div class="si-line"></div>
+        </div>
+    </section>
+
+    <section class="partners">
+        <div class="partners-track">
+            <span class="partner-name">АДеньги</span>
+            <span class="partner-name">Moneyman</span>
+            <span class="partner-name">Умные Наличные</span>
+            <span class="partner-name">MaxCredit</span>
+            <span class="partner-name">Webbankir</span>
+            <span class="partner-name">Свои люди</span>
+            <span class="partner-name">АДеньги</span>
+            <span class="partner-name">Moneyman</span>
+            <span class="partner-name">Умные Наличные</span>
+            <span class="partner-name">MaxCredit</span>
+            <span class="partner-name">Webbankir</span>
+            <span class="partner-name">Свои люди</span>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="sc-cell">
+            <div class="sc-n" data-count="50">50</div>
+            <div class="sc-l">МФО партнёров</div>
+        </div>
+        <div class="sc-cell">
+            <div class="sc-n">0%</div>
+            <div class="sc-l">ставка первый займ</div>
+        </div>
+        <div class="sc-cell">
+            <div class="sc-n">5</div>
+            <div class="sc-l">среднее одобрение</div>
+        </div>
+        <div class="sc-cell">
+            <div class="sc-n">24/7</div>
+            <div class="sc-l">онлайн заявки</div>
+        </div>
+        <div class="sc-cell">
+            <div class="sc-n" data-count="98">98</div>
+            <div class="sc-l">процент одобрений</div>
+        </div>
+    </section>
+
+    <section class="filter-section" id="loans">
+        <div class="filter-inner">
+            <span class="s-tag">Займы</span>
+            <h2>Все <em>микрозаймы</em></h2>
+            <p class="section-sub">Прозрачные условия без % от проверенных компаний</p>
+
+            <div class="filter-bar">
+                <span class="filter-label">Срок:</span>
+                <div class="filter-chips">
+                    <button class="chip active" onclick="setFilter(this,'срок','7')">7 дней</button>
+                    <button class="chip" onclick="setFilter(this,'срок','14')">14 дней</button>
+                    <button class="chip" onclick="setFilter(this,'срок','30')">30 дней</button>
+                </div>
+                <div class="filter-sep"></div>
+                <span class="filter-label">Условия:</span>
+                <div class="filter-chips">
+                    <button class="chip active" onclick="setFilter(this,'тип','0')">Без процентов / 0%</button>
+                    <button class="chip" onclick="setFilter(this,'тип','1')">С процентами</button>
+                </div>
+            </div>
+
+            <div class="loans-grid" id="loans-grid">
+                <div class="loan-card featured" data-days="7,14,30" data-type="0">
+                    <div class="loan-top"><div class="loan-name">АДеньги</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">7–30 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Первый займ бесплатно · 30 дней</div>
+                    <a href="https://adsfin.ru/amoney" class="btn btn-w btn-full">Получить →</a>
+                </div>
+                <div class="loan-card" data-days="14,30" data-type="0">
+                    <div class="loan-top"><div class="loan-name">Moneyman</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">14–30 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Одобрение за 2 минуты · 30 дней</div>
+                    <a href="https://adsfin.ru/moneyman" class="btn btn-w btn-full">Получить →</a>
+                </div>
+                <div class="loan-card" data-days="7,30" data-type="0">
+                    <div class="loan-top"><div class="loan-name">Умные Наличные</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">7–30 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Только паспорт · 30 дней</div>
+                    <a href="https://adsfin.ru/umnal" class="btn btn-w btn-full">Получить →</a>
+                </div>
+                <div class="loan-card" data-days="7,14" data-type="0">
+                    <div class="loan-top"><div class="loan-name">MaxCredit</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">7–14 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Без проверки истории · 14 дней</div>
+                    <a href="https://adsfin.ru/maxcred" class="btn btn-w btn-full">Получить →</a>
+                </div>
+                <div class="loan-card" data-days="7,30" data-type="0">
+                    <div class="loan-top"><div class="loan-name">Webbankir</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">7–30 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Моментальное решение · 30 дней</div>
+                    <a href="https://adsfin.ru/web" class="btn btn-w btn-full">Получить →</a>
+                </div>
+                <div class="loan-card" data-days="14,30" data-type="0">
+                    <div class="loan-top"><div class="loan-name">Свои люди</div><span class="loan-badge">0%</span></div>
+                    <div class="loan-stats">
+                        <div class="ls-item"><div class="ls-val">0%</div><div class="ls-label">Ставка</div></div>
+                        <div class="ls-item"><div class="ls-val">14–30 дн</div><div class="ls-label">Срок</div></div>
+                    </div>
+                    <div class="loan-tag">Без справок о доходах · 30 дней</div>
+                    <a href="https://adsfin.ru/speople" class="btn btn-w btn-full">Получить →</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="how-section" id="how">
+        <div class="how-inner">
+            <span class="s-tag">Как получить</span>
+            <h2>3 шага<br><em>до денег на карте</em></h2>
+            <div class="how-grid">
+                <div class="how-cell">
+                    <div class="how-n">01</div>
+                    <h3>Выберите предложение</h3>
+                    <p>Сравните процентные ставки, срок погашения, время обработки заявки и другие параметры. Нажмите «Оформить» у подходящего МФО.</p>
+                </div>
+                <div class="how-cell">
+                    <div class="how-n">02</div>
+                    <h3>Заполните анкету</h3>
+                    <p>Перейдите на сайт выбранной МФО и заполните заявку онлайн. Потребуется только паспорт гражданина РФ — никаких справок.</p>
+                </div>
+                <div class="how-cell">
+                    <div class="how-n">03</div>
+                    <h3>Деньги на карту</h3>
+                    <p>Подпишите договор через SMS-код. После одобрения средства мгновенно поступают на вашу карту — в любое время суток.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pamyatka-section">
+        <div class="pamyatka-inner">
+            <span class="s-tag">Памятка</span>
+            <h2>Всё что нужно<br><em>знать о займах</em></h2>
+            <div class="pamyatka-grid">
+                <div class="pm-box">
+                    <h3>Плюсы микрозаймов</h3>
+                    <ul class="pm-list">
+                        <li class="plus">Быстрое оформление — решение за 5–10 минут</li>
+                        <li class="plus">Минимальный пакет документов — только паспорт</li>
+                        <li class="plus">Возможность получить деньги даже с плохой кредитной историей</li>
+                        <li class="plus">Круглосуточная подача заявки онлайн, 24/7</li>
+                    </ul>
+                </div>
+                <div class="pm-box">
+                    <h3>Минусы микрозаймов</h3>
+                    <ul class="pm-list">
+                        <li>Высокие процентные ставки по сравнению с банковскими кредитами</li>
+                        <li>Короткие сроки возврата — как правило до 30 дней</li>
+                        <li>Риск попасть в долговую спираль при несвоевременном погашении</li>
+                        <li>Возможные дополнительные комиссии и штрафы</li>
+                    </ul>
+                </div>
+                <div class="pm-box wide">
+                    <h3>Условия погашения и штрафы за просрочку</h3>
+                    <div class="pm-two">
+                        <ul class="pm-list">
+                            <li>Погашайте займ строго в срок, указанный в договоре</li>
+                            <li>Доступные способы: личный кабинет, банковская карта, электронные кошельки, терминалы</li>
+                        </ul>
+                        <ul class="pm-list">
+                            <li>Просрочка негативно влияет на кредитную историю и может привести к передаче долга коллекторам</li>
+                            <li>Штрафы и пени начисляются согласно условиям договора</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="req-section">
+        <div class="req-inner">
+            <span class="s-tag">Требования</span>
+            <h2>Документы и<br><em>требования к клиентам</em></h2>
+            <div class="req-grid">
+                <div class="req-cell"><div class="req-num">01</div><div class="req-text">Паспорт гражданина РФ — основной документ. Некоторые МФО могут запросить СНИЛС или ИНН.</div></div>
+                <div class="req-cell"><div class="req-num">02</div><div class="req-text">Возраст от 18 лет</div></div>
+                <div class="req-cell"><div class="req-num">03</div><div class="req-text">Постоянная регистрация на территории России</div></div>
+                <div class="req-cell"><div class="req-num">04</div><div class="req-text">Действующий мобильный телефон для связи и подписи договора</div></div>
+                <div class="req-cell"><div class="req-num">05</div><div class="req-text">Банковская карта для получения средств</div></div>
+                <div class="req-cell"><div class="req-num">06</div><div class="req-text">Стабильный доход — обычно без подтверждения документами</div></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="faq-section" id="faq">
+        <div class="faq-inner">
+            <div>
+                <span class="s-tag">FAQ</span>
+                <h2>Частые<br><em>вопросы</em></h2>
+                <div class="faq-list">
+                    <div class="faq-item">
+                        <div class="faq-q" onclick="toggleFaq(this)">Как взять займ на карту онлайн?<span class="faq-plus">+</span></div>
+                        <div class="faq-a">Выберите подходящее предложение в нашей подборке и нажмите «Оформить». Заполните анкету на сайте МФО и отправьте заявку. Подпишите договор с помощью СМС-кода — деньги поступят на карту мгновенно после одобрения.</div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-q" onclick="toggleFaq(this)">Какие документы нужны для получения займа?<span class="faq-plus">+</span></div>
+                        <div class="faq-a">Для получения микрозайма обычно требуется только паспорт гражданина РФ. Некоторые МФО могут запросить второй документ — СНИЛС или ИНН. Справки о доходах, как правило, не нужны.</div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-q" onclick="toggleFaq(this)">Плюсы и минусы микрозаймов<span class="faq-plus">+</span></div>
+                        <div class="faq-a">Плюсы: быстрое оформление, минимальный пакет документов, доступность даже с плохой КИ, заявка 24/7 онлайн. Минусы: высокие ставки по сравнению с банковскими кредитами, короткие сроки возврата, риск штрафов при просрочке.</div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-q" onclick="toggleFaq(this)">Что будет при просрочке платежа?<span class="faq-plus">+</span></div>
+                        <div class="faq-a">Просрочка негативно влияет на кредитную историю и может привести к передаче долга коллекторам. Штрафы и пени начисляются строго согласно договору. Рекомендуем своевременно погашать займ или заранее уведомить МФО о затруднениях.</div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-q" onclick="toggleFaq(this)">Как сравнивать предложения МФО?<span class="faq-plus">+</span></div>
+                        <div class="faq-a">Обратите внимание на процентную ставку, срок погашения, скорость обработки заявки, процент одобрения и отзывы пользователей. Наша подборка уже отобрала надёжные МФО с прозрачными условиями.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="faq-cards">
+                <div class="info-card">
+                    <div class="info-card-label">Первый займ</div>
+                    <div class="info-card-val">0%</div>
+                    <div class="info-card-sub">Большинство МФО выдают первый займ бесплатно на срок до 30 дней</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">Время одобрения</div>
+                    <div class="info-card-val">5 минут</div>
+                    <div class="info-card-sub">Решение по заявке приходит автоматически в любое время суток</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">Партнёры в подборке</div>
+                    <div class="info-card-val">50+ МФО</div>
+                    <div class="info-card-sub">Только проверенные микрофинансовые организации с лицензией ЦБ РФ</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">Срок займа</div>
+                    <div class="info-card-val">7–30 дней</div>
+                    <div class="info-card-sub">Фильтруйте по сроку и ставке для поиска лучшего предложения</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section" id="contact">
+        <div class="cta-inner">
+            <h2>Подобрать займ</h2>
+            <p>Найдём лучшее предложение из 50+ МФО на самых выгодных условиях.</p>
+            <form class="form">
+                <div class="form-row">
+                    <select class="inp">
+                        <option>7 дней</option>
+                        <option>14 дней</option>
+                        <option>30 дней</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-w btn-full">Подобрать займ →</button>
+                <p class="form-note">Без кредитной истории · Только паспорт · Деньги на карту</p>
+            </form>
+        </div>
+    </section>
+
+    <footer>
+        <div class="f-grid">
+            <div>
+                <div class="f-logo">Ruble<em>-zaim</em></div>
+                <p class="f-desc">Агрегатор микрозаймов под 0%. Подборка более 50 проверенных МФО на самых выгодных условиях.</p>
+            </div>
+            <div class="f-col">
+                <h4>Продукты</h4>
+                <a href="#loans">Займы</a>
+                <a href="#">Кредиты</a>
+                <a href="#">Карты</a>
+                <a href="#">Вклады</a>
+            </div>
+            <div class="f-col">
+                <h4>Информация</h4>
+                <a href="#faq">FAQ</a>
+                <a href="#how">Как получить</a>
+                <a href="#">Требования</a>
+                <a href="#">Памятка</a>
+            </div>
+            <div class="f-col">
+                <h4>Сервис</h4>
+                <a href="#contact">Консультация</a>
+                <a href="#">Обратная связь</a>
+                <a href="#">Партнёрам</a>
+            </div>
+        </div>
+        <div class="f-bot">
+            <p>© 2025 Ruble-zaim. Все права защищены.</p>
+            <a href="#">Политика конфиденциальности</a>
+            <a href="#">Пользовательское соглашение</a>
+        </div>
+    </footer>
+
+    <div class="legal">
+        <p>Ruble-zaim.ru является агрегатором финансовых предложений и не осуществляет выдачу займов напрямую. Все МФО в нашей подборке имеют лицензию Банка России. Первый займ под 0% доступен новым клиентам на условиях партнёрских МФО. Перед оформлением внимательно ознакомьтесь с договором. Кредитование связано с рисками. Ставка 0% действует на первый займ на период до 30 дней.</p>
+    </div>
+
+    <a href="#contact" class="float-btn">
+        <span>Займ</span>
+        <div class="fbd"></div>
+    </a>
+
+    <script>
+        // Nav scroll effect
+        const nav = document.getElementById('nav');
+        window.addEventListener('scroll', () => {
+            nav.classList.toggle('sc', window.scrollY > 10);
+        });
+
+        // Генерация плавающих символов рублей на фоне
+        (function() {
+            const container = document.getElementById('bgSymbols');
+            const symbols = ['₽', '0%', '₽', '24/7', '₽', '0%', '₽', '50+', '₽', '0%'];
+            const count = 18;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'bg-sym';
+                el.textContent = symbols[i % symbols.length];
+                const x = 40 + Math.random() * 55; // правая половина
+                const y = 5 + Math.random() * 88;
+                const dur = 8 + Math.random() * 12;
+                const delay = Math.random() * -15;
+                const size = 0.7 + Math.random() * 1.4;
+                el.style.cssText = `left:${x}%;top:${y}%;animation-duration:${dur}s;animation-delay:${delay}s;font-size:${size}rem;`;
+                container.appendChild(el);
+            }
+        })();
+
+        // Filters
+        const activeFilters = { days: '7', type: '0' };
+        function setFilter(el, group, val) {
+            el.closest('.filter-chips').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            activeFilters[group === 'срок' ? 'days' : 'type'] = val;
+            applyFilters();
+        }
+        function applyFilters() {
+            const cards = document.querySelectorAll('#loans-grid .loan-card');
+            let visible = 0;
+            cards.forEach(card => {
+                const days = card.dataset.days ? card.dataset.days.split(',') : [];
+                const types = card.dataset.type ? card.dataset.type.split(',') : [];
+                const show = days.includes(activeFilters.days) && types.includes(activeFilters.type);
+                card.style.transition = 'opacity .3s ease, transform .3s ease';
+                if (show) {
+                    card.style.opacity = '1'; card.style.transform = ''; card.style.display = 'flex'; visible++;
+                } else {
+                    card.style.opacity = '0'; card.style.transform = 'scale(.97)';
+                    setTimeout(() => { if(card.style.opacity === '0') card.style.display = 'none'; }, 300);
+                }
+            });
+            let empty = document.getElementById('loans-empty');
+            if (!empty) {
+                empty = document.createElement('div');
+                empty.id = 'loans-empty';
+                empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:48px;color:rgba(255,255,255,.3);font-size:.85rem;display:none';
+                empty.textContent = 'Нет предложений по выбранным параметрам';
+                document.getElementById('loans-grid').appendChild(empty);
+            }
+            empty.style.display = visible === 0 ? 'block' : 'none';
+        }
+
+        function toggleFaq(el) {
+            const item = el.parentElement;
+            const wasOpen = item.classList.contains('open');
+            document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+            if (!wasOpen) item.classList.add('open');
+        }
+
+        function animateCount(el) {
+            const target = +el.dataset.count;
+            const duration = 1200, step = 16;
+            const increment = target / (duration / step);
+            let current = 0;
+            const timer = setInterval(() => {
+                current = Math.min(current + increment, target);
+                el.textContent = Math.floor(current);
+                if (current >= target) clearInterval(timer);
+            }, step);
+        }
+
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    if (el.dataset.count) animateCount(el);
+                    if (el.classList.contains('reveal')) { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; }
+                    io.unobserve(el);
+                }
+            });
+        }, { threshold: 0.2 });
+
+        document.querySelectorAll('[data-count]').forEach(el => io.observe(el));
+        document.querySelectorAll('.loan-card, .how-cell, .pm-box, .req-cell, .info-card, .faq-item').forEach((el, i) => {
+            el.style.opacity = '0'; el.style.transform = 'translateY(20px)';
+            el.style.transition = `opacity .6s ${i * 0.05}s ease, transform .6s ${i * 0.05}s ease`;
+            el.classList.add('reveal'); io.observe(el);
+        });
+    </script>
+</body>
+</html>
