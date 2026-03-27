@@ -43,23 +43,10 @@
         /* ── HERO ── */
         .hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
 
-        /* Абстрактный фон: деньги / монеты / финансовые символы */
-        .hero-bg{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 80% 60% at 70% 50%, #0d1a0d 0%, #050f05 40%, #080808 100%)}
+        /* Финансовый фон */
+        .hero-bg{position:absolute;inset:0;z-index:0;background:#080808}
         .hero-bg canvas{position:absolute;inset:0;width:100%;height:100%}
-        .hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,rgba(8,8,8,.92) 38%,rgba(8,8,8,.15) 100%),linear-gradient(to top,rgba(8,8,8,1) 0%,transparent 22%)}
-
-        /* Плавающие геометрические элементы */
-        .bg-shape{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
-        .bg-s1{width:600px;height:600px;background:radial-gradient(circle,rgba(40,180,80,.07) 0%,transparent 70%);top:-10%;right:-5%;animation:drift 22s ease-in-out infinite}
-        .bg-s2{width:400px;height:400px;background:radial-gradient(circle,rgba(60,200,100,.05) 0%,transparent 70%);bottom:10%;right:20%;animation:drift 30s ease-in-out infinite reverse}
-        .bg-s3{width:300px;height:300px;background:radial-gradient(circle,rgba(200,200,255,.04) 0%,transparent 70%);top:30%;right:10%;animation:shimmer 6s ease-in-out infinite}
-
-        /* Сетка-паттерн */
-        .bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 80% at 70% 50%,black 0%,transparent 80%)}
-
-        /* Символы рублей / цифры на фоне */
-        .bg-symbols{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-        .bg-sym{position:absolute;font-size:clamp(1rem,3vw,2.5rem);font-weight:900;color:rgba(255,255,255,.035);font-family:'Inter',sans-serif;user-select:none;animation:floatY ease-in-out infinite}
+        .hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,rgba(8,8,8,.95) 35%,rgba(8,8,8,.3) 70%,rgba(8,8,8,.1) 100%),linear-gradient(to top,rgba(8,8,8,1) 0%,transparent 20%)}
 
         .hero-inner{position:relative;z-index:1;width:100%;max-width:1200px;margin:0 auto;padding:100px 52px 80px;display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
         .hero-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--b3);border-radius:100px;padding:5px 14px 5px 8px;font-size:.68rem;color:var(--w3);margin-bottom:24px;background:rgba(255,255,255,.03)}
@@ -249,13 +236,7 @@
 
     <section class="hero">
         <div class="hero-bg">
-            <!-- Абстрактный фон: сетка + свечения -->
-            <div class="bg-shape bg-s1"></div>
-            <div class="bg-shape bg-s2"></div>
-            <div class="bg-shape bg-s3"></div>
-            <div class="bg-grid"></div>
-            <!-- Плавающие символы -->
-            <div class="bg-symbols" id="bgSymbols"></div>
+            <canvas id="heroBg"></canvas>
         </div>
 
         <div class="hero-inner">
@@ -636,23 +617,185 @@
             nav.classList.toggle('sc', window.scrollY > 10);
         });
 
-        // Генерация плавающих символов рублей на фоне
+        // ── Financial chart canvas background ──
         (function() {
-            const container = document.getElementById('bgSymbols');
-            const symbols = ['₽', '0%', '₽', '24/7', '₽', '0%', '₽', '50+', '₽', '0%'];
-            const count = 18;
-            for (let i = 0; i < count; i++) {
-                const el = document.createElement('div');
-                el.className = 'bg-sym';
-                el.textContent = symbols[i % symbols.length];
-                const x = 40 + Math.random() * 55; // правая половина
-                const y = 5 + Math.random() * 88;
-                const dur = 8 + Math.random() * 12;
-                const delay = Math.random() * -15;
-                const size = 0.7 + Math.random() * 1.4;
-                el.style.cssText = `left:${x}%;top:${y}%;animation-duration:${dur}s;animation-delay:${delay}s;font-size:${size}rem;`;
-                container.appendChild(el);
+            const canvas = document.getElementById('heroBg');
+            const ctx = canvas.getContext('2d');
+            let W, H, raf;
+
+            function resize() {
+                W = canvas.width = canvas.offsetWidth;
+                H = canvas.height = canvas.offsetHeight;
             }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // Candlestick data generator
+            const CANDLES = 60;
+            let candles = [];
+            let price = 100;
+            function genCandle() {
+                const open = price;
+                const move = (Math.random() - 0.48) * 4;
+                const close = open + move;
+                const high = Math.max(open, close) + Math.random() * 3;
+                const low = Math.min(open, close) - Math.random() * 3;
+                price = close;
+                return { open, close, high, low };
+            }
+            for (let i = 0; i < CANDLES; i++) candles.push(genCandle());
+
+            // Mini line chart (secondary, smaller)
+            let linePoints = [];
+            let lp = 60;
+            for (let i = 0; i < 120; i++) {
+                lp += (Math.random() - 0.47) * 2.5;
+                linePoints.push(lp);
+            }
+
+            // Particles
+            const PARTICLES = 55;
+            let particles = Array.from({length: PARTICLES}, () => ({
+                x: Math.random() * 1, y: Math.random() * 1,
+                vx: (Math.random() - 0.5) * 0.0003,
+                vy: (Math.random() - 0.5) * 0.0003,
+                r: 1 + Math.random() * 1.5,
+                a: 0.1 + Math.random() * 0.25
+            }));
+
+            let t = 0;
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                t += 0.005;
+
+                // ── Grid ──
+                ctx.strokeStyle = 'rgba(255,255,255,0.028)';
+                ctx.lineWidth = 1;
+                const cols = 12, rows = 8;
+                for (let i = 0; i <= cols; i++) {
+                    ctx.beginPath(); ctx.moveTo(W * i / cols, 0); ctx.lineTo(W * i / cols, H); ctx.stroke();
+                }
+                for (let i = 0; i <= rows; i++) {
+                    ctx.beginPath(); ctx.moveTo(0, H * i / rows); ctx.lineTo(W, H * i / rows); ctx.stroke();
+                }
+
+                // ── Candlestick chart (right half) ──
+                const cArea = { x: W * 0.42, y: H * 0.08, w: W * 0.55, h: H * 0.55 };
+                const minP = Math.min(...candles.map(c => c.low));
+                const maxP = Math.max(...candles.map(c => c.high));
+                const pRange = maxP - minP || 1;
+                const cw = cArea.w / CANDLES;
+                const gap = cw * 0.25;
+
+                function priceY(p) { return cArea.y + cArea.h - ((p - minP) / pRange) * cArea.h; }
+
+                candles.forEach((c, i) => {
+                    const x = cArea.x + i * cw + cw / 2;
+                    const isUp = c.close >= c.open;
+                    const alpha = 0.12 + (i / CANDLES) * 0.45;
+                    const col = isUp ? `rgba(52,211,153,${alpha})` : `rgba(248,113,113,${alpha})`;
+
+                    // Wick
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, priceY(c.high));
+                    ctx.lineTo(x, priceY(c.low));
+                    ctx.stroke();
+
+                    // Body
+                    ctx.fillStyle = col;
+                    const bodyTop = priceY(Math.max(c.open, c.close));
+                    const bodyH = Math.max(1, Math.abs(priceY(c.open) - priceY(c.close)));
+                    ctx.fillRect(x - cw / 2 + gap, bodyTop, cw - gap * 2, bodyH);
+                });
+
+                // ── Line chart overlay ──
+                const lArea = { x: W * 0.44, y: H * 0.22, w: W * 0.52, h: H * 0.35 };
+                const minL = Math.min(...linePoints), maxL = Math.max(...linePoints);
+                const lRange = maxL - minL || 1;
+                function lineY(v) { return lArea.y + lArea.h - ((v - minL) / lRange) * lArea.h; }
+
+                // Gradient fill under line
+                const grad = ctx.createLinearGradient(0, lArea.y, 0, lArea.y + lArea.h);
+                grad.addColorStop(0, 'rgba(99,179,237,0.07)');
+                grad.addColorStop(1, 'rgba(99,179,237,0)');
+                ctx.beginPath();
+                linePoints.forEach((p, i) => {
+                    const x = lArea.x + (i / (linePoints.length - 1)) * lArea.w;
+                    i === 0 ? ctx.moveTo(x, lineY(p)) : ctx.lineTo(x, lineY(p));
+                });
+                ctx.lineTo(lArea.x + lArea.w, lArea.y + lArea.h);
+                ctx.lineTo(lArea.x, lArea.y + lArea.h);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Line itself
+                ctx.beginPath();
+                linePoints.forEach((p, i) => {
+                    const x = lArea.x + (i / (linePoints.length - 1)) * lArea.w;
+                    i === 0 ? ctx.moveTo(x, lineY(p)) : ctx.lineTo(x, lineY(p));
+                });
+                ctx.strokeStyle = 'rgba(99,179,237,0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Animated price dot at end of line
+                const dotX = lArea.x + lArea.w;
+                const dotY = lineY(linePoints[linePoints.length - 1]);
+                const pulse = 0.6 + 0.4 * Math.sin(t * 4);
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 4 * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(99,179,237,0.8)';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 8 * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(99,179,237,0.15)';
+                ctx.fill();
+
+                // ── Floating price labels ──
+                const labels = ['+0%', '₽', '50+', '98%', '24/7', '₽'];
+                labels.forEach((label, i) => {
+                    const ox = W * (0.45 + (i % 3) * 0.18);
+                    const oy = H * (0.12 + Math.floor(i / 3) * 0.6);
+                    const wave = Math.sin(t + i * 1.4) * 8;
+                    ctx.font = `600 ${11 + i % 2}px Inter,sans-serif`;
+                    ctx.fillStyle = `rgba(255,255,255,${0.04 + 0.03 * Math.sin(t * 0.8 + i)})`;
+                    ctx.fillText(label, ox, oy + wave);
+                });
+
+                // ── Particles ──
+                particles.forEach(p => {
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0.4) p.x = 1; if (p.x > 1) p.x = 0.4;
+                    if (p.y < 0) p.y = 1; if (p.y > 1) p.y = 0;
+                    ctx.beginPath();
+                    ctx.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255,255,255,${p.a * 0.5})`;
+                    ctx.fill();
+                });
+
+                // Connect nearby particles with lines
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = (particles[i].x - particles[j].x) * W;
+                        const dy = (particles[i].y - particles[j].y) * H;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist < 80) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x * W, particles[i].y * H);
+                            ctx.lineTo(particles[j].x * W, particles[j].y * H);
+                            ctx.strokeStyle = `rgba(255,255,255,${0.04 * (1 - dist/80)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                raf = requestAnimationFrame(draw);
+            }
+            draw();
         })();
 
         // Filters
